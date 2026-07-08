@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tarik Tambang Matematika</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #E0F2FE; /* Biru muda lembut */
+            user-select: none;
+            overflow-x: hidden;
+        }
+        h1, h2, .title-font {
+            font-family: 'Fredoka One', cursive;
+        }
+        
+        /* Grid untuk menu */
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 1rem;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        /* Kartu Mode */
+        .mode-card {
+            background: white;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1), 0 8px 15px rgba(0,0,0,0.05);
+            transition: transform 0.2s, box-shadow 0.2s;
+            cursor: pointer;
+            border: 3px solid transparent;
+        }
+        .mode-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+            border-color: #FCD34D; /* Kuning */
+        }
+        .mode-icon {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        /* Kalkulator Layout */
+        .calc-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.5rem;
+        }
+        .calc-btn {
+            background-color: #ffffff;
+            border: 2px solid #E2E8F0;
+            border-radius: 0.5rem;
+            font-size: 1.5rem;
+            font-weight: bold;
+            padding: 0.75rem 0;
+            box-shadow: 0 4px 0 #CBD5E1;
+            transition: all 0.1s;
+        }
+        .calc-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #CBD5E1;
+        }
+        .btn-go { background-color: #4ADE80; border-color: #22C55E; box-shadow: 0 4px 0 #16A34A; color: white;}
+        .btn-go:active { box-shadow: 0 0 0 #16A34A; }
+        .btn-c { background-color: #F87171; border-color: #EF4444; box-shadow: 0 4px 0 #DC2626; color: white;}
+        .btn-c:active { box-shadow: 0 0 0 #DC2626; }
+
+        /* Animasi Tali */
+        #ropeMarker {
+            transition: left 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* Countdown Overlay */
+        #countdownOverlay {
+            background: rgba(255,255,255,0.9);
+            backdrop-filter: blur(5px);
+        }
+        .pop-anim {
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.5) translate(-50%, -50%); opacity: 0; }
+            100% { transform: scale(1) translate(-50%, -50%); opacity: 1; }
+        }
+
+        /* Responsiveness adjustments */
+        @media (max-width: 768px) {
+            .game-container { flex-direction: column; }
+            .tug-of-war-area { margin: 2rem 0; width: 100%; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center">
+
+    <!-- HALAMAN UTAMA (MENU) -->
+    <div id="menuScreen" class="w-full flex-1 flex flex-col items-center pt-10 px-4 pb-10">
+        <h1 class="text-4xl md:text-6xl text-blue-600 mb-2 text-center drop-shadow-md">Tarik Tambang Matematika</h1>
+        <h2 class="text-xl md:text-2xl text-gray-700 mb-10 text-center">Pilih Mode Permainan</h2>
+        
+        <div class="menu-grid w-full" id="modeContainer">
+            <!-- Tombol Mode akan digenerate oleh JS -->
+        </div>
+        
+        <div class="mt-auto pt-8 text-gray-500 font-bold">
+            Creator: Guru Kreatif SD
+        </div>
+    </div>
+
+    <!-- HALAMAN PERMAINAN -->
+    <div id="gameScreen" class="w-full min-h-screen hidden flex-col relative px-4 py-6 max-w-7xl mx-auto">
+        
+        <div class="flex justify-between items-center mb-6">
+            <button onclick="showMenu()" class="bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-xl font-bold text-gray-700 shadow-sm">⬅ Kembali</button>
+            <h1 class="text-3xl md:text-5xl text-blue-600 text-center drop-shadow-sm flex-1 title-font">Tarik Tambang Matematika</h1>
+            <div class="w-24"></div> <!-- Spacer untuk balance layout -->
+        </div>
+
+        <div class="text-center text-xl font-bold text-red-500 mb-4 px-4 py-2 bg-yellow-100 rounded-full inline-block self-center border-2 border-yellow-300 shadow-sm" id="currentModeDisplay">
+            Mode: -
+        </div>
+
+        <!-- Area Game Utama -->
+        <div class="flex flex-1 flex-col md:flex-row items-center justify-between w-full game-container gap-4">
+            
+            <!-- Pemain Kiri (Merah) -->
+            <div class="w-full md:w-1/4 bg-white p-4 rounded-2xl shadow-lg border-t-8 border-red-500 flex flex-col">
+                <div class="text-center text-2xl mb-2 title-font text-red-500">Pemain Kiri</div>
+                <div id="qLeft" class="text-2xl font-bold text-center bg-gray-100 py-4 rounded-xl border-2 border-gray-200 mb-4 h-20 flex items-center justify-center">?</div>
+                <div id="ansLeft" class="text-3xl font-bold text-center bg-blue-50 py-3 rounded-xl border-2 border-blue-200 mb-4 h-16 flex items-center justify-center text-blue-800"></div>
+                
+                <!-- Kalkulator Kiri -->
+                <div class="calc-grid">
+                    <button class="calc-btn" onclick="inputNum('left', 7)">7</button>
+                    <button class="calc-btn" onclick="inputNum('left', 8)">8</button>
+                    <button class="calc-btn" onclick="inputNum('left', 9)">9</button>
+                    <button class="calc-btn" onclick="inputNum('left', 4)">4</button>
+                    <button class="calc-btn" onclick="inputNum('left', 5)">5</button>
+                    <button class="calc-btn" onclick="inputNum('left', 6)">6</button>
+                    <button class="calc-btn" onclick="inputNum('left', 1)">1</button>
+                    <button class="calc-btn" onclick="inputNum('left', 2)">2</button>
+                    <button class="calc-btn" onclick="inputNum('left', 3)">3</button>
+                    <button class="calc-btn btn-c" onclick="clearNum('left')">C</button>
+                    <button class="calc-btn" onclick="inputNum('left', 0)">0</button>
+                    <button class="calc-btn btn-go" onclick="checkAnswer('left')">Go</button>
+                </div>
+            </div>
+
+            <!-- Area Tarik Tambang -->
+            <div class="w-full md:w-1/2 h-64 relative flex items-center justify-center tug-of-war-area px-8">
+                <!-- Karakter Kiri -->
+                <div class="text-7xl md:text-8xl z-10 filter drop-shadow-lg transform scale-x-[-1]">👦🏻</div>
+                
+                <!-- Tali & Marker -->
+                <div class="absolute w-full px-24 left-0 flex items-center">
+                    <div class="w-full h-4 bg-yellow-800 rounded-full relative shadow-inner">
+                        <!-- Marker Kotak Kuning -->
+                        <div id="ropeMarker" class="absolute w-10 h-16 bg-yellow-400 border-4 border-yellow-600 top-1/2 transform -translate-y-1/2 -translate-x-1/2 rounded shadow-lg flex items-center justify-center" style="left: 50%;">
+                            <div class="w-2 h-full bg-yellow-600 opacity-50"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Karakter Kanan -->
+                <div class="text-7xl md:text-8xl z-10 filter drop-shadow-lg">👧🏻</div>
+            </div>
+
+            <!-- Pemain Kanan (Kuning) -->
+            <div class="w-full md:w-1/4 bg-white p-4 rounded-2xl shadow-lg border-t-8 border-yellow-400 flex flex-col">
+                <div class="text-center text-2xl mb-2 title-font text-yellow-500">Pemain Kanan</div>
+                <div id="qRight" class="text-2xl font-bold text-center bg-gray-100 py-4 rounded-xl border-2 border-gray-200 mb-4 h-20 flex items-center justify-center">?</div>
+                <div id="ansRight" class="text-3xl font-bold text-center bg-blue-50 py-3 rounded-xl border-2 border-blue-200 mb-4 h-16 flex items-center justify-center text-blue-800"></div>
+                
+                <!-- Kalkulator Kanan -->
+                <div class="calc-grid">
+                    <button class="calc-btn" onclick="inputNum('right', 7)">7</button>
+                    <button class="calc-btn" onclick="inputNum('right', 8)">8</button>
+                    <button class="calc-btn" onclick="inputNum('right', 9)">9</button>
+                    <button class="calc-btn" onclick="inputNum('right', 4)">4</button>
+                    <button class="calc-btn" onclick="inputNum('right', 5)">5</button>
+                    <button class="calc-btn" onclick="inputNum('right', 6)">6</button>
+                    <button class="calc-btn" onclick="inputNum('right', 1)">1</button>
+                    <button class="calc-btn" onclick="inputNum('right', 2)">2</button>
+                    <button class="calc-btn" onclick="inputNum('right', 3)">3</button>
+                    <button class="calc-btn btn-c" onclick="clearNum('right')">C</button>
+                    <button class="calc-btn" onclick="inputNum('right', 0)">0</button>
+                    <button class="calc-btn btn-go" onclick="checkAnswer('right')">Go</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="text-center text-2xl font-bold text-blue-700 mt-6 title-font bg-white/50 py-2 rounded-full shadow-sm">
+            Tarik tambang dengan menjawab soal yang benar!
+        </div>
+        
+        <div class="text-center text-gray-500 font-bold mt-4">
+            Creator: Guru Kreatif SD
+        </div>
+    </div>
+
+    <!-- Overlay Hitungan Mundur / Pemenang -->
+    <div id="overlay" class="fixed inset-0 z-50 hidden flex-col items-center justify-center bg-black/40 backdrop-blur-sm">
+        <div id="overlayContent" class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-8xl md:text-9xl title-font text-white drop-shadow-[0_5px_5px_rgba(0,0,0,0.8)]">
+            3
+        </div>
+        <button id="btnPlayAgain" onclick="showMenu()" class="hidden absolute bottom-20 bg-white text-blue-600 px-8 py-4 rounded-full text-2xl font-bold shadow-xl border-4 border-blue-400 hover:bg-blue-50 hover:scale-105 transition-transform">
+            Main Lagi
+        </button>
+    </div>
+
+    <!-- LOGIKA PERMAINAN -->
+    <script>
+        // Data Mode Permainan
+        const modes = [
+            { id: 'tambah', name: 'Tambah', icon: '➕' },
+            { id: 'kurang', name: 'Kurang', icon: '➖' },
+            { id: 'kali', name: 'Kali', icon: '✖' },
+            { id: 'bagi', name: 'Bagi', icon: '➗' },
+            { id: 'pangkat2', name: 'Pangkat 2', icon: 'x²' },
+            { id: 'pangkat3', name: 'Pangkat 3', icon: 'x³' },
+            { id: 'akar2', name: 'Akar', icon: '√' },
+            { id: 'akar3', name: 'Akar Pangkat 3', icon: '∛' },
+            { id: 'persen', name: 'Persen', icon: '%' },
+            { id: 'fpb', name: 'FPB', icon: '🌟' },
+            { id: 'kpk', name: 'KPK', icon: '🚀' },
+            { id: 'waktu', name: 'Waktu', icon: '⏱' },
+            { id: 'jarak', name: 'Jarak', icon: '📏' },
+            { id: 'tambahkurang', name: 'Tambah Kurang', icon: '±' },
+            { id: 'kalibagi', name: 'Kali Bagi', icon: '➗✖' },
+            { id: 'berat', name: 'Berat (kg/g)', icon: '⚖' },
+            { id: 'pecahan', name: 'Pecahan (Dasar)', icon: '◩' },
+            { id: 'desimal', name: 'Desimal', icon: '0.1' },
+            { id: 'luas', name: 'Luas Persegi', icon: '⬜' },
+            { id: 'acak', name: 'Campuran Acak', icon: '🎲' }
+        ];
+
+        // State Variabel
+        let activeMode = null;
+        let score = 0; // Kiri negatif, Kanan positif. Menang jika mencapai target (-5 atau +5)
+        const targetScore = 5;
+        let isPlaying = false;
+
+        let playerLeft = { input: '', answer: '', qText: '' };
+        let playerRight = { input: '', answer: '', qText: '' };
+
+        // Sistem Suara (Web Audio API Synthesizer)
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playSound(type) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            const now = audioCtx.currentTime;
+            
+            if (type === 'beep') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(600, now);
+                gain.gain.setValueAtTime(0.5, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                osc.start(now);
+                osc.stop(now + 0.2);
+            } else if (type === 'start') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(800, now);
+                osc.frequency.setValueAtTime(1200, now + 0.1);
+                gain.gain.setValueAtTime(0.5, now);
+                gain.gain.linearRampToValueAtTime(0, now + 0.5);
+                osc.start(now);
+                osc.stop(now + 0.5);
+            } else if (type === 'correct') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(523.25, now); // C5
+                osc.frequency.setValueAtTime(659.25, now + 0.1); // E5
+                osc.frequency.setValueAtTime(783.99, now + 0.2); // G5
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.linearRampToValueAtTime(0, now + 0.4);
+                osc.start(now);
+                osc.stop(now + 0.4);
+            } else if (type === 'wrong') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.linearRampToValueAtTime(100, now + 0.3);
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.linearRampToValueAtTime(0, now + 0.3);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            } else if (type === 'win') {
+                osc.type = 'square';
+                // Simple fanfare
+                [523.25, 659.25, 783.99, 1046.50].forEach((freq, i) => {
+                    osc.frequency.setValueAtTime(freq, now + i*0.15);
+                });
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.linearRampToValueAtTime(0, now + 1);
+                osc.start(now);
+                osc.stop(now + 1);
+            }
+        }
+
+        // Render Menu
+        function renderMenu() {
+            const container = document.getElementById('modeContainer');
+            container.innerHTML = '';
+            modes.forEach(m => {
+                const btn = document.createElement('div');
+                btn.className = 'mode-card flex flex-col items-center justify-center p-6 text-center';
+                btn.innerHTML = `
+                    <div class="mode-icon">${m.icon}</div>
+                    <div class="font-bold text-gray-700">${m.name}</div>
+                `;
+                btn.onclick = () => startGameMode(m);
+                container.appendChild(btn);
+            });
+        }
+
+        // Inisialisasi Game
+        function startGameMode(modeObj) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            activeMode = modeObj;
+            document.getElementById('menuScreen').classList.add('hidden');
+            document.getElementById('gameScreen').classList.remove('hidden');
+            document.getElementById('gameScreen').classList.add('flex');
+            
+            document.getElementById('currentModeDisplay').innerText = `Mode: ${modeObj.name} ${modeObj.icon}`;
+            
+            resetGameUI();
+            startCountdown();
+        }
+
+        function showMenu() {
+            isPlaying = false;
+            document.getElementById('gameScreen').classList.add('hidden');
+            document.getElementById('gameScreen').classList.remove('flex');
+            document.getElementById('menuScreen').classList.remove('hidden');
+            document.getElementById('overlay').classList.add('hidden');
+            document.getElementById('overlay').classList.remove('flex');
+            document.getElementById('btnPlayAgain').classList.add('hidden');
+        }
+
+        function resetGameUI() {
+            score = 0;
+            updateRope();
+            
+            playerLeft.input = '';
+            playerRight.input = '';
+            document.getElementById('ansLeft').innerText = '';
+            document.getElementById('ansRight').innerText = '';
+            document.getElementById('qLeft').innerText = 'Bersiap...';
+            document.getElementById('qRight').innerText = 'Bersiap...';
+        }
+
+        function startCountdown() {
+            isPlaying = false;
+            const overlay = document.getElementById('overlay');
+            const content = document.getElementById('overlayContent');
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+            
+            let count = 3;
+            content.innerText = count;
+            content.className = "absolute top-1/2 left-1/2 pop-anim text-8xl md:text-9xl title-font text-white drop-shadow-[0_5px_5px_rgba(0,0,0,0.8)]";
+            playSound('beep');
+
+            const interval = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    content.innerText = count;
+                    // Retrigger animation
+                    content.style.animation = 'none';
+                    content.offsetHeight; // trigger reflow
+                    content.style.animation = null;
+                    playSound('beep');
+                } else if (count === 0) {
+                    content.innerText = 'MULAI!';
+                    content.classList.add('text-yellow-400');
+                    playSound('start');
+                } else {
+                    clearInterval(interval);
+                    overlay.classList.add('hidden');
+                    overlay.classList.remove('flex');
+                    content.classList.remove('text-yellow-400');
+                    isPlaying = true;
+                    
+                    // Generate soal pertama
+                    setNewQuestion('left');
+                    setNewQuestion('right');
+                }
+            }, 1000);
+        }
+
+        // Generator Soal (Mengembalikan string pertanyaan dan jawaban string)
+        function generateMathQuestion(modeId) {
+            let q = "", a = 0;
+            const r = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+            
+            // Helper untuk FPB KPK
+            const gcd = (x, y) => (!y ? x : gcd(y, x % y));
+            const lcm = (x, y) => (x * y) / gcd(x, y);
+
+            // Handle Acak
+            if (modeId === 'acak') {
+                const basicModes = ['tambah', 'kurang', 'kali', 'bagi'];
+                modeId = basicModes[r(0, 3)];
+            }
+
+            switch(modeId) {
+                case 'tambah':
+                    let t1 = r(10, 99), t2 = r(10, 99);
+                    q = `${t1} + ${t2} = ...`; a = t1 + t2; break;
+                case 'kurang':
+                    let k1 = r(20, 99), k2 = r(1, k1-1); // Hindari minus
+                    q = `${k1} - ${k2} = ...`; a = k1 - k2; break;
+                case 'kali':
+                    let m1 = r(2, 12), m2 = r(2, 10);
+                    q = `${m1} × ${m2} = ...`; a = m1 * m2; break;
+                case 'bagi':
+                    let d2 = r(2, 12), d_ans = r(2, 12);
+                    let d1 = d2 * d_ans; // Pastikan bulat
+                    q = `${d1} ÷ ${d2} = ...`; a = d_ans; break;
+                case 'pangkat2':
+                    let p2 = r(2, 15);
+                    q = `${p2}² = ...`; a = p2 * p2; break;
+                case 'pangkat3':
+                    let p3 = r(2, 10);
+                    q = `${p3}³ = ...`; a = p3 * p3 * p3; break;
+                case 'akar2':
+                    let ak2 = r(2, 15);
+                    q = `√${ak2*ak2} = ...`; a = ak2; break;
+                case 'akar3':
+                    let ak3 = r(2, 10);
+                    q = `∛${ak3*ak3*ak3} = ...`; a = ak3; break;
+                case 'persen':
+                    const persentase = [10, 20, 25, 50, 75];
+                    let p = persentase[r(0, persentase.length-1)];
+                    let val = r(2, 20) * 10; 
+                    q = `${p}% dari ${val}`; a = (p/100) * val; break;
+                case 'fpb':
+                    const fpbPairs = [[12,18], [15,20], [24,36], [10,25], [8,12], [20,30]];
+                    let pairF = fpbPairs[r(0, fpbPairs.length-1)];
+                    q = `FPB ${pairF[0]} & ${pairF[1]}`; a = gcd(pairF[0], pairF[1]); break;
+                case 'kpk':
+                    const kpkPairs = [[4,6], [3,5], [6,8], [10,15], [5,10], [12,15]];
+                    let pairK = kpkPairs[r(0, kpkPairs.length-1)];
+                    q = `KPK ${pairK[0]} & ${pairK[1]}`; a = lcm(pairK[0], pairK[1]); break;
+                case 'waktu':
+                    let jam = r(2, 5);
+                    q = `${jam} jam = ... menit`; a = jam * 60; break;
+                case 'jarak':
+                    let km = r(2, 15);
+                    q = `${km} km = ... m`; a = km * 1000; break;
+                case 'berat':
+                    let kg = r(2, 10);
+                    q = `${kg} kg = ... gram`; a = kg * 1000; break;
+                case 'tambahkurang':
+                    let tk1 = r(20,50), tk2 = r(10,30), tk3 = r(5,20);
+                    q = `${tk1} + ${tk2} - ${tk3}`; a = tk1 + tk2 - tk3; break;
+                case 'kalibagi':
+                    let kb_ans = r(2,10), kb2 = r(2,5), kb1 = kb_ans * kb2;
+                    let kb_mul = r(2,5);
+                    q = `${kb1} ÷ ${kb2} × ${kb_mul}`; a = kb_ans * kb_mul; break;
+                case 'pecahan':
+                    let pec_penyebut = r(2,5) * 2; // misal 4, 6, 8, 10
+                    let pec1 = r(1, pec_penyebut-1);
+                    let pec2 = r(1, pec_penyebut-pec1);
+                    q = `${pec1}/${pec_penyebut} + ${pec2}/${pec_penyebut} = x/${pec_penyebut}. x?`; a = pec1 + pec2; break;
+                case 'desimal':
+                    let des1 = r(1, 9), des2 = r(1, 9);
+                    q = `0.${des1} + 0.${des2} = ... (Tulis angka saja misal 12 utk 1.2)`; a = des1 + des2; break;
+                case 'luas':
+                    let sisi = r(5, 15);
+                    q = `Luas Persegi (s=${sisi})`; a = sisi * sisi; break;
+                default:
+                    q = `1 + 1 = ...`; a = 2; break;
+            }
+
+            return { text: q, answer: a.toString() };
+        }
+
+        function setNewQuestion(side) {
+            const q = generateMathQuestion(activeMode.id);
+            if (side === 'left') {
+                playerLeft.qText = q.text;
+                playerLeft.answer = q.answer;
+                playerLeft.input = '';
+                document.getElementById('qLeft').innerText = q.text;
+                document.getElementById('ansLeft').innerText = '';
+            } else {
+                playerRight.qText = q.text;
+                playerRight.answer = q.answer;
+                playerRight.input = '';
+                document.getElementById('qRight').innerText = q.text;
+                document.getElementById('ansRight').innerText = '';
+            }
+        }
+
+        // Interaksi Kalkulator
+        function inputNum(side, num) {
+            if (!isPlaying) return;
+            const target = side === 'left' ? playerLeft : playerRight;
+            const el = document.getElementById(side === 'left' ? 'ansLeft' : 'ansRight');
+            
+            // Batasi panjang agar tidak overflow
+            if (target.input.length < 6) {
+                target.input += num.toString();
+                el.innerText = target.input;
+            }
+        }
+
+        function clearNum(side) {
+            if (!isPlaying) return;
+            const target = side === 'left' ? playerLeft : playerRight;
+            target.input = '';
+            document.getElementById(side === 'left' ? 'ansLeft' : 'ansRight').innerText = '';
+        }
+
+        function checkAnswer(side) {
+            if (!isPlaying) return;
+            
+            const target = side === 'left' ? playerLeft : playerRight;
+            
+            if (target.input === target.answer) {
+                // Benar
+                playSound('correct');
+                
+                // Ubah skor
+                if (side === 'left') {
+                    score -= 1; 
+                } else {
+                    score += 1;
+                }
+                
+                updateRope();
+                checkWin();
+                
+                // Jika belum menang, kasih soal baru
+                if (isPlaying) {
+                    setNewQuestion(side);
+                }
+            } else {
+                // Salah
+                playSound('wrong');
+                const el = document.getElementById(side === 'left' ? 'ansLeft' : 'ansRight');
+                el.classList.add('bg-red-200', 'text-red-700');
+                setTimeout(() => {
+                    el.classList.remove('bg-red-200', 'text-red-700');
+                    clearNum(side);
+                }, 400);
+            }
+        }
+
+        // Animasi Tali & Marker
+        function updateRope() {
+            const marker = document.getElementById('ropeMarker');
+            // Score dari -5 (Kiri penuh) sampai +5 (Kanan penuh)
+            // Konversi ke persentase left (50% = tengah)
+            // Range visual aman misalnya 10% sampai 90%
+            const maxOffset = 40; // 50 +- 40
+            const percentage = 50 + (score / targetScore) * maxOffset;
+            marker.style.left = `${percentage}%`;
+        }
+
+        // Cek Menang
+        function checkWin() {
+            if (score <= -targetScore) {
+                endGame('PEMAIN KIRI MENANG!');
+            } else if (score >= targetScore) {
+                endGame('PEMAIN KANAN MENANG!');
+            }
+        }
+
+        function endGame(winnerText) {
+            isPlaying = false;
+            playSound('win');
+            
+            const overlay = document.getElementById('overlay');
+            const content = document.getElementById('overlayContent');
+            const btn = document.getElementById('btnPlayAgain');
+            
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+            
+            content.className = "absolute top-1/3 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-5xl md:text-7xl text-center title-font text-yellow-300 drop-shadow-[0_5px_5px_rgba(0,0,0,0.8)]";
+            content.innerHTML = `Selamat!<br><span class="text-white">${winnerText}</span>`;
+            
+            btn.classList.remove('hidden');
+            
+            // Update UI soal agar kosong
+            document.getElementById('qLeft').innerText = 'Selesai';
+            document.getElementById('qRight').innerText = 'Selesai';
+        }
+
+        // Inisialisasi awal saat load
+        window.onload = () => {
+            renderMenu();
+        };
+
+        // Dukungan Keyboard untuk PC
+        document.addEventListener('keydown', (e) => {
+            if (!isPlaying) return;
+            
+            // Pemain Kiri (A-Z numpad virtual: QWE, ASD, ZXC) atau tombol standar
+            // Untuk kesederhanaan, mari mapping numpad ke Kanan, tombol keyboard atas ke Kiri
+            const key = e.key;
+            
+            // Pemain Kiri: Tombol 1-9 di keyboard huruf, Backspace = C, Space = Go
+            if (['1','2','3','4','5','6','7','8','9','0'].includes(key) && e.code.startsWith('Digit')) {
+                inputNum('left', parseInt(key));
+            } else if (key === 'c' || key === 'C') {
+                clearNum('left');
+            } else if (key === ' ') {
+                e.preventDefault();
+                checkAnswer('left');
+            }
+
+            // Pemain Kanan: Numpad (jika ada)
+            if (['1','2','3','4','5','6','7','8','9','0'].includes(key) && e.code.startsWith('Numpad')) {
+                inputNum('right', parseInt(key));
+            } else if (key === 'Backspace') {
+                clearNum('right');
+            } else if (key === 'Enter') {
+                e.preventDefault();
+                checkAnswer('right');
+            }
+        });
+
+    </script>
+</body>
+</html>
